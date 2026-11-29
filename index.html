@@ -1,0 +1,254 @@
+<!doctype html><html lang="en-GB"><head><meta charset=utf8><title>UK Passport Photo Cropper</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a working bench — the 35×45 mm frame on the left, steps and checks on the right; stacks on phones. */
+:root{
+  --bg:#f3f5f8; --panel:#ffffff; --fg:#17202e; --muted:#5a6475; --line:#d7dce5;
+  --accent:#1d3a6b; --accent-fg:#ffffff; --guide:#d4a017; --ok:#1f7a4a; --warn:#a2560b;
+  --stage:#e4e8ef;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10151d; --panel:#18202b; --fg:#e7ebf2; --muted:#9aa5b6; --line:#2c3746;
+  --accent:#8fb0e6; --accent-fg:#0d1420; --guide:#f0c64a; --ok:#5fcf92; --warn:#f0a35a; --stage:#0b1017; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10151d; --panel:#18202b; --fg:#e7ebf2; --muted:#9aa5b6; --line:#2c3746;
+  --accent:#8fb0e6; --accent-fg:#0d1420; --guide:#f0c64a; --ok:#5fcf92; --warn:#f0a35a; --stage:#0b1017; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{font-size:1.6rem;margin:0;font-weight:600;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;max-width:65ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--stage);border-radius:10px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px}
+canvas#view{width:100%;max-width:350px;aspect-ratio:35/45;height:auto;background:#fff;touch-action:none;cursor:grab;border-radius:2px;box-shadow:0 1px 0 var(--line)}
+canvas#view.dragging{cursor:grabbing}
+.dims{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);justify-content:center}
+.legend i{display:inline-block;width:14px;height:0;border-top:2px dashed var(--guide);vertical-align:middle;margin-right:5px}
+.legend b{display:inline-block;width:12px;height:10px;background:color-mix(in srgb,var(--guide) 30%,transparent);vertical-align:middle;margin-right:5px}
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card h2{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:600}
+.card p{margin:0}
+ol.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.filebtn{font:inherit;font-weight:500;border-radius:8px;padding:9px 14px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+button.primary,.filebtn{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,.filebtn:focus-within,input:focus-visible{outline:2px solid var(--guide);outline-offset:2px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+label.slider{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+ul.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+ul.checks li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px}
+.st-ok{color:var(--ok)} .st-warn{color:var(--warn)} .st-info{color:var(--muted)}
+.rules{columns:2;column-gap:20px;font-size:14px;margin:0;padding-left:18px}
+@media (max-width:460px){.rules{columns:1}}
+.note{font-size:13px;color:var(--muted)}
+.msg{font-size:13px;min-height:1.2em}
+.drop{outline:2px dashed var(--guide);outline-offset:4px}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Passport Photo Cropper</h1>
+    <p class="sub">Crop a photo from your PC camera to the UK passport size (35 × 45 mm), check it against the guide lines, and save it for the online application or for printing.</p>
+  </header>
+
+  <div class="grid">
+    <section class="stage" id="stage" aria-label="Photo frame">
+      <canvas id="view" width="700" height="900" aria-label="Photo crop frame, drag to move the photo"></canvas>
+      <div class="legend"><span><i></i>top of head line</span><span><b></b>chin zone (head 29–34 mm)</span></div>
+      <div class="dims" id="dims">Example shown — add your photo</div>
+    </section>
+
+    <div class="side">
+      <div class="card">
+        <h2>1 · Take the photo</h2>
+        <ol class="steps">
+          <li>Open the <b>Camera</b> app and take a photo, as you normally do. Windows saves it in <b>Pictures › Camera Roll</b>.</li>
+          <li>Sit about an arm's length back, facing the camera, in front of a plain light wall.</li>
+          <li>Choose the photo below, or drag it onto the frame.</li>
+        </ol>
+        <div class="row">
+          <label class="filebtn" for="file">Choose photo…<input id="file" type="file" accept="image/*" capture="user"></label>
+          <span class="note" id="fname">No photo yet</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2 · Line it up</h2>
+        <p class="note">Drag the photo to move it. Zoom until the top of your head touches the yellow line and your chin sits in the shaded band.</p>
+        <label class="slider" for="zoom">Zoom <input id="zoom" type="range" min="1" max="6" step="0.01" value="1.6" disabled></label>
+        <div class="row"><button id="reset" disabled>Re-centre</button></div>
+      </div>
+
+      <div class="card">
+        <h2>3 · Checks</h2>
+        <ul class="checks" id="checks"><li><span class="st-info">•</span><span>Add a photo to run the checks.</span></li></ul>
+      </div>
+
+      <div class="card">
+        <h2>4 · Save</h2>
+        <div class="row">
+          <button class="primary" id="saveDigital" disabled>Save for online application</button>
+          <button id="savePrint" disabled>Save 6×4″ print sheet</button>
+        </div>
+        <p class="note">Online: a 1050 × 1350 px JPEG to upload on GOV.UK. Print sheet: four photos on a 6×4 inch (300 dpi) JPEG with cut marks. Print it on photo paper at actual size, no borders.</p>
+        <p class="msg" id="msg" role="status"></p>
+      </div>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>UK photo rules to keep in mind</h2>
+    <ul class="rules">
+      <li>Plain cream or light grey background</li>
+      <li>No shadows on your face or behind you</li>
+      <li>Neutral expression, mouth closed</li>
+      <li>Eyes open and visible, no hair across them</li>
+      <li>Glasses off</li>
+      <li>Looking straight at the camera, head straight</li>
+      <li>No hat or head covering, unless for religious or medical reasons</li>
+      <li>Taken in the last month, in focus, no filters or edits</li>
+    </ul>
+    <p class="note">This page only crops your photo. It doesn't brighten, smooth or edit it, because passport photos must not be altered. GOV.UK runs its own check when you upload, and an examiner can still reject a photo.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  const FW=1, FH=45/35, MM=1/35;            // frame units: width 1 == 35 mm
+  const CROWN=5*MM, CHIN_MIN=34*MM, CHIN_MAX=39*MM; // head 29–34 mm with crown ~5 mm from top
+  const view=document.getElementById('view'), vctx=view.getContext('2d');
+  const zoomEl=document.getElementById('zoom'), fileEl=document.getElementById('file');
+  const btns=['reset','saveDigital','savePrint'].map(id=>document.getElementById(id));
+  const msg=document.getElementById('msg'), dims=document.getElementById('dims');
+  let img=null, cx=.5, cy=FH/2, zoom=1.6;
+  function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+
+  function imgSize(){const h=zoom*FH; return {h, w:h*img.naturalWidth/img.naturalHeight}}
+
+  function drawPhoto(ctx,W){
+    const k=W/FW, H=FH*k;
+    ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
+    if(!img){drawExample(ctx,k); return}
+    const s=imgSize();
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(img,(cx-s.w/2)*k,(cy-s.h/2)*k,s.w*k,s.h*k);
+  }
+  function drawExample(ctx,k){
+    ctx.fillStyle='#e9e6df'; ctx.fillRect(0,0,FW*k,FH*k);
+    ctx.fillStyle='#b9bfc9';
+    ctx.beginPath(); ctx.ellipse(.5*k,20.5*MM*k,11.5*MM*k,15.5*MM*k,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(.5*k,52*MM*k,22*MM*k,15*MM*k,0,Math.PI,0); ctx.fill();
+    ctx.fillStyle='#7c8594'; ctx.font=`${2.6*MM*k}px ${css('--sans')||'sans-serif'}`; ctx.textAlign='center';
+    ctx.fillText('EXAMPLE',.5*k,43*MM*k);
+  }
+  function drawGuides(ctx,W){
+    const k=W/FW, g=css('--guide')||'#d4a017';
+    ctx.save();
+    ctx.fillStyle='rgba(212,160,23,.18)'; ctx.fillRect(0,CHIN_MIN*k,W,(CHIN_MAX-CHIN_MIN)*k);
+    ctx.strokeStyle=g; ctx.lineWidth=Math.max(1.5,W/350); ctx.setLineDash([W/45,W/70]);
+    ctx.beginPath(); ctx.moveTo(0,CROWN*k); ctx.lineTo(W,CROWN*k); ctx.stroke();
+    ctx.globalAlpha=.55; ctx.setLineDash([W/90,W/90]);
+    ctx.beginPath(); ctx.moveTo(.5*k,0); ctx.lineTo(.5*k,FH*k); ctx.stroke();
+    ctx.restore();
+  }
+  function render(){drawPhoto(vctx,view.width); drawGuides(vctx,view.width); if(img) runChecks()}
+
+  function srcPxPerFrame(){ // source pixels across the 35 mm width
+    return img.naturalHeight/(zoom*FH)*FW;
+  }
+  function runChecks(){
+    const out=[];
+    const px=Math.round(srcPxPerFrame());
+    dims.textContent=`Crop uses ${px} × ${Math.round(px*FH)} px of your photo`;
+    out.push(px>=600?['ok',`Sharp enough: ${px} px across the crop (600 needed).`]
+                    :['warn',`Only ${px} px across the crop. Sit closer to the camera or zoom out a little; GOV.UK needs at least 600 × 750.`]);
+    const s=imgSize();
+    const covers=(cx-s.w/2<=0.001)&&(cx+s.w/2>=FW-0.001)&&(cy-s.h/2<=0.001)&&(cy+s.h/2>=FH-0.001);
+    out.push(covers?['ok','Photo fills the whole frame.']:['warn','White gaps at the edge. Zoom in or move the photo so it fills the frame.']);
+    // background: sample the top corners of the crop
+    const c=document.createElement('canvas'); c.width=140; c.height=180; const x=c.getContext('2d',{willReadFrequently:true});
+    drawPhoto(x,140);
+    const a=x.getImageData(4,24,22,40).data, b=x.getImageData(114,24,22,40).data;
+    let L=0,sat=0,n=0,vals=[];
+    for(const d of [a,b]) for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],bl=d[i+2];const l=.2126*r+.7152*g+.0722*bl;L+=l;vals.push(l);sat+=Math.max(r,g,bl)-Math.min(r,g,bl);n++}
+    L/=n; sat/=n; const sd=Math.sqrt(vals.reduce((t,v)=>t+(v-L)*(v-L),0)/n);
+    if(L<150) out.push(['warn','Background looks dark. Use a light wall and more light from in front of you.']);
+    else if(sat>40) out.push(['warn','Background looks coloured. It should be cream or light grey.']);
+    else if(sd>22) out.push(['warn','Background beside your head looks uneven (pattern, objects or shadow).']);
+    else out.push(['ok','Background beside your head looks plain and light.']);
+    out.push(['info','Check by eye: top of head on the yellow line, chin in the shaded band, face centred on the dotted line.']);
+    document.getElementById('checks').innerHTML=out.map(([s,t])=>`<li><span class="st-${s}">${s==='ok'?'✓':s==='warn'?'!':'•'}</span><span></span></li>`).join('');
+    [...document.querySelectorAll('#checks li span:last-child')].forEach((el,i)=>el.textContent=out[i][1]);
+  }
+
+  function load(file){
+    if(!file||!file.type.startsWith('image/')){msg.textContent='That file isn\'t a photo. Choose a JPEG or PNG.';return}
+    const url=URL.createObjectURL(file); const im=new Image();
+    im.onload=()=>{img=im; document.getElementById('fname').textContent=file.name;
+      zoom=im.naturalWidth>im.naturalHeight?1.9:1.15; zoomEl.value=zoom; cx=.5; cy=FH/2+0.05;
+      zoomEl.disabled=false; btns.forEach(b=>b.disabled=false); msg.textContent=''; render()};
+    im.onerror=()=>{msg.textContent='That photo couldn\'t be opened. Try a JPEG or PNG.'};
+    im.src=url;
+  }
+  fileEl.addEventListener('change',e=>load(e.target.files[0]));
+  const stage=document.getElementById('stage');
+  stage.addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('drop')});
+  stage.addEventListener('dragleave',()=>stage.classList.remove('drop'));
+  stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('drop');load(e.dataTransfer.files[0])});
+
+  zoomEl.addEventListener('input',()=>{zoom=+zoomEl.value;render()});
+  btns[0].addEventListener('click',()=>{cx=.5;cy=FH/2;render()});
+  view.addEventListener('wheel',e=>{if(!img)return;e.preventDefault();zoom=Math.min(6,Math.max(1,zoom*(e.deltaY<0?1.03:1/1.03)));zoomEl.value=zoom;render()},{passive:false});
+  let drag=null;
+  view.addEventListener('pointerdown',e=>{if(!img)return;drag={x:e.clientX,y:e.clientY,cx,cy};view.setPointerCapture(e.pointerId);view.classList.add('dragging')});
+  view.addEventListener('pointermove',e=>{if(!drag)return;const u=FW/view.getBoundingClientRect().width;cx=drag.cx+(e.clientX-drag.x)*u;cy=drag.cy+(e.clientY-drag.y)*u;render()});
+  const end=()=>{drag=null;view.classList.remove('dragging')};
+  view.addEventListener('pointerup',end); view.addEventListener('pointercancel',end);
+  view.addEventListener('keydown',e=>{if(!img)return;const st=.005;const m={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];if(m){e.preventDefault();cx+=m[0];cy+=m[1];render()}});
+  view.tabIndex=0;
+
+  function toBlob(c){return new Promise(r=>c.toBlob(r,'image/jpeg',0.95))}
+  async function save(name,canvas){
+    msg.textContent='';
+    const blob=await toBlob(canvas);
+    if(!blob){msg.textContent='The photo couldn\'t be prepared. Try again in a moment.';return}
+    const dl=window.claude?.use?await window.claude.use('downloads').catch(()=>null):null;
+    if(dl){                                     // inside Claude: its own save dialog
+      try{const r=await dl.save({filename:name,data:blob});msg.textContent=r.status==='saved'?`Saved ${name}.`:''}
+      catch(err){msg.textContent=err&&err.code==='declined'?'Save cancelled.':'The file couldn\'t be saved. Try again in a moment.'}
+      return;
+    }
+    // anywhere else (e.g. GitHub Pages): a normal browser download
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    msg.textContent=`Saved ${name} to your Downloads folder.`;
+  }
+  btns[1].addEventListener('click',()=>{const c=document.createElement('canvas');c.width=1050;c.height=1350;drawPhoto(c.getContext('2d'),1050);save('passport-photo-online.jpg',c)});
+  btns[2].addEventListener('click',()=>{
+    const c=document.createElement('canvas');c.width=1800;c.height=1200;const x=c.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,1800,1200);
+    const pw=Math.round(35/25.4*300), ph=Math.round(45/25.4*300); // 413 × 531 px at 300 dpi
+    const one=document.createElement('canvas');one.width=pw;one.height=ph;drawPhoto(one.getContext('2d'),pw);
+    const gap=60, tw=4*pw+3*gap, x0=(1800-tw)/2, y0=(1200-ph)/2;
+    x.strokeStyle='#888';x.lineWidth=2;
+    for(let i=0;i<4;i++){const px=x0+i*(pw+gap);x.drawImage(one,px,y0);
+      for(const [mx,my] of [[px,y0],[px+pw,y0],[px,y0+ph],[px+pw,y0+ph]]){x.beginPath();x.moveTo(mx,my+(my===y0?-30:30));x.lineTo(mx,my+(my===y0?-8:8));x.moveTo(mx+(mx===px?-30:30),my);x.lineTo(mx+(mx===px?-8:8),my);x.stroke()}}
+    x.fillStyle='#888';x.font='28px sans-serif';x.textAlign='center';x.fillText('Print at 6 × 4 in, actual size, no borders · each photo 35 × 45 mm',900,1140);
+    save('passport-photos-6x4-print.jpg',c);
+  });
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(render);
+  render();
+})();
+</script>
+
+</body></html>
