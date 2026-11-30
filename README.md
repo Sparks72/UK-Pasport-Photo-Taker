@@ -41,3 +41,11 @@ The cropper only crops your photo. It doesn't brighten, smooth or edit it, becau
 A current browser: Chrome, Edge, Firefox or Safari, on a PC, tablet or phone.
 
 Paul Harrison, G4ADF
+
+---
+
+## ☕ Support
+
+If this tool has been useful to you, you're welcome to buy me a coffee: **[paypal.me/PaulHarrison810](https://paypal.me/PaulHarrison810)**
+
+More of my free browser tools: **[sparks72.github.io](https://sparks72.github.io/)**
